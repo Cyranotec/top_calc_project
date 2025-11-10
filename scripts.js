@@ -13,6 +13,7 @@ const msg = document.querySelector("#msg");
 let n1 = document.querySelector('#n1');
 let operator = document.querySelector('#op');
 let n2 = document.querySelector('#n2');
+let res;
 
 
 function generateNumbers() {
@@ -22,102 +23,90 @@ function generateNumbers() {
         numero.id = 'n' + i;
         numeros.appendChild(numero);
         numero.addEventListener('click', handleNumbers);
+        numero.addEventListener('keypress',handleNumbers);
     }
     const dot = Object.assign(document.createElement('button'), {
         id: 'dot',
         textContent: '.',
     })
-    dot.addEventListener('click', handleDot);
+    dot.addEventListener('click', handleNumbers);
+    dot.addEventListener('keypress', handleNumbers);
     numeros.appendChild(dot);
 }
 
+function borrar() {
+    n1.textContent = ''
+    operator.textContent = ''
+    n2.textContent = ''
+    display.textContent = ''
+    res = null
+}
 
-// Captura de números
 function handleNumbers(e) {
-    const tecla = e.target.textContent;
-    //Si no hay n1 o hay n1 y no hay operador => añádelo a n1
-    if (n1.textContent == '' || (n1.textContent != '' && operator.textContent == '')) {
-        n1.textContent += tecla;
+    if (res) {
+        borrar();
+        n1.textContent = e.target.textContent;
         display.textContent = n1.textContent;
     }
-    //Si no se cumplieron la condiciones de arriba y ya hay operador
-    else if (operator.textContent != '') {
-        n2.textContent += tecla;
-        display.textContent = n2.textContent;
-    }
+    else {
+        if (operator.textContent == '') {
+            if ((e.target.textContent == '.' && /['.']/.test(n1) == false) || (e.target.textContent != '.')) {
+                n1.textContent += e.target.textContent;
+                display.textContent = n1.textContent;
 
+            }
+        }
+        else {
+            if ((e.target.textContent == '.' && /['.']/.test(n2) == false) || (e.target.textContent != '.')) {
+                n2.textContent += e.target.textContent;
+                display.textContent = n2.textContent;
+
+            }
+        }
+    }
+    res = null;
 }
 
-function handleDot(e) {
-    //Si (no hay n1 o bien hay n1 pero no operador) y n1 no tiene punto pónselo
-
-    if ((n1.textContent == '' || (n1.textContent != '' && operator.textContent == '')) && (/['.']/.test(n1.textContent) == false)) {
-        n1.textContent += '.';
-        display.textContent = n1.textContent;
-    }
-    //Si hay n1 y operador
-    else if ((n1.textContent != '' && operator.textContent != '') && (/['.']/.test(n2.textContent))) {
-        n2.textContent += '.';
-        display.textContent = n2.textContent;
-    }
-
-
-    if (/[.]/.test(display.textContent) == false) {
-        display.textContent += '.';
-        if (n1.textContent == '' || (n1.textContent != '' && operator.textContent == '')) {
-            n1.textContent = display.textContent;
-        }
-        else if (operator.textContent != '') {
-            n2.textContent = display.textContent;
-        }
-
-    }
-}
 
 function handleOps(e) {
-    //si hay primer dígito pero no hay operador aún
-    if (n1.textContent != '' && operator.textContent == '') {
-        operator.textContent = e.target.textContent;
-        display.textContent = '';
-    }
-    else if (n1.textContent != '' && operator.textContent != '' && n2.textContent != '') {
-        //Si ya hay operandos y operador
+    if (n1.textContent != '' && operator.textContent != '' && n2.textContent != '') {
         operate(operator);
-        //almacena el 2o operador en una variable
-        const op2 = e.target.textContent;
-        // almacena el resultado de la operación anterior en n1
-        n1.textContent = display.textContent;
-        //actualiza el 2o operador
-        operator.textContent = op2;
-
+        operator.textContent = e.target.textContent;
     }
-
+    else if (n1.textContent != '') {
+        operator.textContent = e.target.textContent;
+    }
+    res = null
 }
 
 function addButtonsHandlers() {
     //Selecciona los botones de operaciones y les aaigna manejador
     const opButtons = ops.querySelectorAll('button');
-    opButtons.forEach(op => op.addEventListener('click', handleOps));
+    opButtons.forEach(op => {
+        op.addEventListener('click', handleOps)
+        op.addEventListener('keypress', handleOps)
+    });
 
     //Asigna los manejadores para borrar y realizar la operación
-    document.querySelector('#del').addEventListener('click', () => { display.textContent = ''; n1.textContent = ''; operator.textContent = ''; n2.textContent = '' });
-    document.querySelector('#equ').addEventListener('click', operate);
+    document.querySelector('#del').addEventListener('click', () => { if (confirm('Quiere borrar todos los datos?')) { display.textContent = ''; n1.textContent = ''; operator.textContent = ''; n2.textContent = '' } });
+    document.querySelector('#equ').addEventListener('click', () => {
+        if (n1.textContent != '' && operator.textContent != '' && n2.textContent != '') operate(operator);
+    }
+    );
 
 }
 
 
 function operate(e) {
-    const contenido = display.textContent;
-    if (n1.textContent != '' && n2.textContent != '' && operator.textContent != '') {
 
-        if (operadores[operator.textContent]) {
-            display.textContent = operadores[operator.textContent](parseFloat(n1.textContent), parseFloat(n2.textContent));
-            n1.textContent = ''; operator.textContent = ''; n2.textContent = '';
-            n1.textContent = display.textContent;
-        }
+    if (operadores[operator.textContent]) {
+        res = operadores[operator.textContent](parseFloat(n1.textContent), parseFloat(n2.textContent)).toFixed(2);
+        n1.textContent = res; operator.textContent = ''; n2.textContent = '';
+        display.textContent = res;
     }
-    // console.log(/[1-9\+\-\*\/1-9]/.test());
 }
+// console.log(/[1-9\+\-\*\/1-9]/.test());
+
 
 generateNumbers();
 addButtonsHandlers();
